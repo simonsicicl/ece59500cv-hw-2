@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+
+module load cuda
+module load conda
+
+host=`hostname -s`
+
+set -euo pipefail
+
+# Activate preferred venv if available; otherwise create a local one
+python -m venv .venv
+source .venv/bin/activate
+
+# Upgrade pip and install deps
+python -m pip install --upgrade pip >/dev/null
+pip install -r requirements.txt
+
+# Train with Encoder classifier (standard preset) and then test
+python train.py --data-root h2-data \
+  --preset standard --epochs 15 --use-amp \
+  --val-ratio 0.1 \
+  --checkpoint model.pth
+python test.py --data-root h2-data --checkpoint model.pth
+
+deactivate
+rm -rf .venv
